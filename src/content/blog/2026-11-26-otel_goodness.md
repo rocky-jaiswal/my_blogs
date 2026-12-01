@@ -4,7 +4,7 @@ tags: Observability, OTEL, Node.js, TypeScript
 date: 26/11/2026
 ---
 
-AI solutions add even more complexity to an already diverse and distributed software setup. Now we are not just talking to our own systems, but to externally hosted, unpredicatble, slow and expensive APIs. As we step into a new year, OpenTelemetry (OTEL) is not just a buzzword, it is a must have for all distributed software.
+AI solutions add even more complexity to an already diverse and distributed software landscape. Now we are not just talking to our own systems, but to externally hosted, unpredictable, slow and expensive APIs. As we step into a new year, OpenTelemetry (OTEL) is not just a buzzword, it is a must have for all distributed software.
 
 OpenTelemetry (OTEL) is now the vendor-neutral standard for instrumenting your app - traces, metrics, and logs in one SDK, owned by you, not by an agent vendor. Point it at any backend with a config change. The LGTM stack (Loki for logs, Grafana as the UI, Tempo for traces, Mimir/Prometheus for metrics) is the free, self-hostable place to send it all. It is easy to play around with OTEL locally now. One docker-compose service on my dev machine now gives me what only Datadog-budget clients had in 2015: every request as a trace, the SQL query timed inside it, logs linked by trace ID, latency histograms etc.
 
@@ -28,6 +28,8 @@ POST /orders ──► orders-api ──(1 tx: order + outbox row)──► Post
 ```
 
 Three processes, Postgres, Redis and an HTTP hop. The goal: **one trace** from the HTTP request all the way to the order being confirmed, plus logs and metrics that tie into it.
+
+## Tech setup
 
 A note on the queue - to keep the demo small it is a plain Redis list (`LPUSH` / `BRPOP`). `BRPOP` removes the message before it is processed, so a worker crash at the wrong moment loses it - not great after all the effort the outbox makes to never lose an event 😅 For real use, go for a Redis Stream with consumer groups or a proper broker. Shameless plug - I've been working on [xstreamq](https://github.com/eggai-tech/xstreamq-ts), "a reliable SQS on Redis" built on Redis Streams and consumer groups, with acks, visibility timeouts, retries with backoff and a dead-letter queue. The tracing approach below works exactly the same with it - the trace context simply travels in the message.
 
@@ -194,30 +196,6 @@ And now one trace shows the HTTP request, the SQL inserts, the gap while the eve
 _👆 One trace, three services - the order is saved by `orders-api`, relayed by `outbox-relay`, and fulfilled by `fulfilment-worker`, including the HTTP call to the carrier and the stock update_
 
 A side note - for single messages "child of" works well. When a consumer processes a _batch_ of messages, each with its own origin, OTEL has **span links** for that, a span can point to many other traces.
-
-## Keeping the Noise Out
-
-Background loops are chatty. The relay polls the outbox every 500ms, the worker sits in `BRPOP` - and auto-instrumentation will happily turn every idle poll into its own trace. Nobody wants thousands of `SELECT … FOR UPDATE SKIP LOCKED` traces. The fix is to suppress tracing for the polling and only trace the real work, which re-attaches to its origin trace anyway -
-
-```ts
-export const untraced = <T>(work: () => Promise<T>): Promise<T> =>
-  context.with(suppressTracing(context.active()), work)
-
-// worker loop
-const polled = await untraced(() => safely(() => nextMessage(redis, queue)))
-```
-
-## Logs That Know Their Trace
-
-I use plain `pino` - nothing OTEL specific in the logger. The pino instrumentation adds `trace_id` and `span_id` to every log line and also ships the logs via OTLP to Loki. So the warning logged when the carrier returns a `503` is one click away from the trace where it happened, and vice-versa.
-
-```ts
-logger.warn({ step, errorKind: error.kind }, error.message)
-// {"level":40,"step":"shipping.book","errorKind":"unexpected","msg":"shipping provider responded with 503",
-//  "trace_id":"4bf92f3577b34da6a3ce929d0e0e4736","span_id":"00f067aa0ba902b7",...}
-```
-
-The API also returns the trace id in an `x-trace-id` header and in every error body. When a user reports "it said something went wrong", you have the exact trace instead of a timestamp and a prayer.
 
 ## "What Happened to My Order?"
 
