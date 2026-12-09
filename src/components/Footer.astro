@@ -2,14 +2,13 @@
 const today = new Date();
 ---
 
-<style>
-	footer {
-		width: 100%;
-		padding: 2em 1em 6em 1em;
-		color: rgb(var(--gray));
-		text-align: center;
-	}
-</style>
-<footer>
-	&copy; {today.getFullYear()} Rocky Jaiswal | Made with ☕ + ❤️ 
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span>&copy; {today.getFullYear()} Rocky Jaiswal &middot; Made with ☕ + ❤️ in Berlin</span>
+    <div class="footer-links">
+      <a href="/rss.xml">RSS</a>
+      <a href="https://github.com/rocky-jaiswal" target="_blank" rel="noreferrer">GitHub</a>
+      <a href="https://dizl.de/@rockyj" target="_blank" rel="noreferrer">Social</a>
+    </div>
+  </div>
 </footer>

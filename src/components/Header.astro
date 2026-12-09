@@ -1,10 +1,102 @@
-<header>
-	<div class="banner">
-		<div class="banner-text">
-			<a class="head" href="/">
-				<h1>Still Learning</h1>
-			</a>
-			<p class="head">and some weekend hacking</p>
-		</div>
-	</div>
+---
+const pathname = Astro.url.pathname;
+const isPosts = pathname === "/blogs" || pathname === "/blogs.html" || pathname.startsWith("/blogs/");
+const isAbout = pathname === "/about" || pathname === "/about.html";
+---
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="/">
+      <span class="brand-title">
+        <span class="brand-dot" aria-hidden="true"></span>
+        Still Learning
+      </span>
+      <span class="brand-subtitle">and some weekend hacking</span>
+    </a>
+
+    <div class="nav-group">
+      <nav class="nav-links" aria-label="Main navigation">
+        <a class:list={["nav-link", { active: isPosts }]} href="/blogs">
+          All Posts
+        </a>
+        <a class:list={["nav-link", { active: isAbout }]} href="/about">
+          About
+        </a>
+        <a
+          class="nav-link"
+          href="https://github.com/rocky-jaiswal"
+          target="_blank"
+          rel="noreferrer"
+        >
+          GitHub
+        </a>
+        <a
+          class="nav-link"
+          href="https://dizl.de/@rockyj"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Social
+        </a>
+      </nav>
+
+      <button
+        id="theme-toggle"
+        class="theme-toggle"
+        type="button"
+        aria-label="Toggle dark mode"
+        title="Toggle dark mode"
+      >
+        <svg
+          class="icon-moon"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+        <svg
+          class="icon-sun"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="5"></circle>
+          <line x1="12" y1="1" x2="12" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="23"></line>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+          <line x1="1" y1="12" x2="3" y2="12"></line>
+          <line x1="21" y1="12" x2="23" y2="12"></line>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+        </svg>
+      </button>
+    </div>
+  </div>
 </header>
+
+<script is:inline>
+  (() => {
+    const btn = document.getElementById("theme-toggle");
+    if (!btn) return;
+    btn.addEventListener("click", () => {
+      const current = document.documentElement.getAttribute("data-theme");
+      const next = current === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      localStorage.setItem("theme", next);
+    });
+  })();
+</script>

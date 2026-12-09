@@ -1,29 +1,65 @@
 ---
 import Layout from "../../layouts/Layout.astro";
-import FormattedDate from "../../components/FormattedDate.astro";
-
-import { postToUrlComponents, sortedPosts } from "../../lib/utils";
+import { parseTags, postToUrlComponents, sortedPosts } from "../../lib/utils";
 
 const allPosts = await sortedPosts();
+
+const grouped = new Map<string, typeof allPosts>();
+for (const post of allPosts) {
+  const { year } = postToUrlComponents(post);
+  const list = grouped.get(year) ?? [];
+  list.push(post);
+  grouped.set(year, list);
+}
+const years = Array.from(grouped.entries());
 ---
 
-<Layout sidebar={true}>
-  <section class="postlist">
-    {
-      allPosts.map((post) => {
-        const { year, month, dateStr, date, title } = postToUrlComponents(post);
+<Layout title="All Posts">
+  <header class="page-header">
+    <h1>All Posts</h1>
+    <p>{allPosts.length} articles across {years.length} years of writing.</p>
+  </header>
 
-        return (
-          <div>
-            <a href={`/${year}/${month}/${dateStr}/${title}.html`}>
-              <h4 class="title">{post.data.title}</h4>
-            </a>
-            <p class="date">
-              <FormattedDate date={date} />
-            </p>
-          </div>
-        );
-      })
-    }
-  </section>
+  {
+    years.map(([year, posts]) => (
+      <section class="archive-year">
+        <div class="archive-year-header">
+          <h2>{year}</h2>
+          <span class="archive-count">{posts.length}</span>
+        </div>
+
+        <ul class="archive-list">
+          {posts.map((post) => {
+            const { month, dateStr, date, title } = postToUrlComponents(post);
+            const tags = parseTags(post.data.tags);
+            const shortDate = date.toLocaleDateString("en-US", {
+              month: "short",
+              day: "numeric",
+            });
+
+            return (
+              <li>
+                <a
+                  class="archive-row"
+                  href={`/${year}/${month}/${dateStr}/${title}.html`}
+                >
+                  <time class="archive-date" datetime={date.toISOString()}>
+                    {shortDate}
+                  </time>
+                  <span class="archive-title">{post.data.title}</span>
+                  {tags.length > 0 && (
+                    <span class="archive-tags">
+                      {tags.slice(0, 2).map((tag) => (
+                        <span class="tag-pill">{tag}</span>
+                      ))}
+                    </span>
+                  )}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    ))
+  }
 </Layout>

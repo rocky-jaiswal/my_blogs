@@ -1,38 +1,70 @@
 ---
 import FormattedDate from "../components/FormattedDate.astro";
-
 import Layout from "../layouts/Layout.astro";
-
-import { postToUrlComponents, sortedPosts } from "../lib/utils";
+import {
+  getExcerpt,
+  parseTags,
+  postToUrlComponents,
+  readingTimeMinutes,
+  sortedPosts,
+} from "../lib/utils";
 
 const allPosts = await sortedPosts();
 const latestPosts = allPosts.slice(0, 10);
 ---
 
-<Layout sidebar={true}>
-  {
-    latestPosts.map((post) => {
-      const { year, month, dateStr, date, title } = postToUrlComponents(post);
+<Layout>
+  <section class="home-intro">
+    <h1>Notes on software, systems &amp; AI</h1>
+    <p>
+      Writing by Rocky Jaiswal — backend architecture, functional programming,
+      observability, and practical engineering experiments.
+    </p>
+  </section>
 
-      return (
-        <div class="summary">
-          <div class="blog_headline">
-            <h2>
-              <a href={`/${year}/${month}/${dateStr}/${title}.html`}>
-                <h4 class="title">{post.data.title}</h4>
-              </a>
-            </h2>
-            <p class="date">
+  <div class="section-bar">
+    <span class="section-label">Latest Posts</span>
+    <a class="section-more" href="/blogs">All {allPosts.length} posts &rarr;</a>
+  </div>
+
+  <div class="post-feed">
+    {
+      latestPosts.map((post) => {
+        const { year, month, dateStr, date, title } = postToUrlComponents(post);
+        const href = `/${year}/${month}/${dateStr}/${title}.html`;
+        const tags = parseTags(post.data.tags);
+        const mins = readingTimeMinutes(post.body);
+
+        return (
+          <article class="post-card">
+            <div class="post-card-meta">
               <FormattedDate date={date} />
-            </p>
-            <p>
-              {post.data.description ??
-                `${post.body?.substring(0, 100) ?? ""}...`}
-            </p>
-            <hr />
-          </div>
-        </div>
-      );
-    })
-  }
+              <span class="meta-sep">&middot;</span>
+              <span>{mins} min read</span>
+            </div>
+
+            <h2 class="post-card-title">
+              <a href={href}>{post.data.title}</a>
+            </h2>
+
+            <p class="post-card-excerpt">{getExcerpt(post)}</p>
+
+            {tags.length > 0 && (
+              <div class="tag-list">
+                {tags.slice(0, 5).map((tag) => (
+                  <span class="tag-pill">{tag}</span>
+                ))}
+              </div>
+            )}
+          </article>
+        );
+      })
+    }
+  </div>
+
+  <div class="feed-footer">
+    <a class="btn-outline" href="/blogs">
+      Browse all {allPosts.length} posts &rarr;
+    </a>
+  </div>
 </Layout>

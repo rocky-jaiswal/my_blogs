@@ -1,7 +1,13 @@
 ---
 import { type CollectionEntry, getCollection, render } from "astro:content";
 
-import { postToUrlComponents, toDate } from "../../../../lib/utils";
+import {
+  getExcerpt,
+  parseTags,
+  postToUrlComponents,
+  readingTimeMinutes,
+  toDate,
+} from "../../../../lib/utils";
 
 import Layout from "../../../../layouts/Layout.astro";
 import FormattedDate from "../../../../components/FormattedDate.astro";
@@ -22,20 +28,44 @@ export async function getStaticPaths() {
 }
 
 const post = Astro.props;
-
 const { Content } = await render(post);
+const tags = parseTags(post.data.tags);
+const mins = readingTimeMinutes(post.body);
 ---
 
-<Layout sidebar={false}>
-  <div class="post">
-    <div class="title">
+<Layout title={post.data.title} description={getExcerpt(post, 160)}>
+  <a class="back-link" href="/blogs">&larr; All posts</a>
+
+  <article class="post">
+    <header class="post-header">
       <h1>{post.data.title}</h1>
-      <div class="date">
+      <div class="post-meta">
         <FormattedDate date={toDate(post.data.date)} />
+        <span class="meta-sep">&middot;</span>
+        <span>{mins} min read</span>
       </div>
-      <hr />
+      {
+        tags.length > 0 && (
+          <div class="tag-list">
+            {tags.map((tag) => (
+              <span class="tag-pill">{tag}</span>
+            ))}
+          </div>
+        )
+      }
+    </header>
+
+    <div class="post-body">
+      <Content />
     </div>
-    <Content />
-  </div>
-  <div></div>
+
+    <footer class="post-footer">
+      <a class="back-link" style="margin-bottom: 0;" href="/blogs">
+        &larr; Back to all posts
+      </a>
+      <a class="back-link" style="margin-bottom: 0;" href="#">
+        Back to top &uarr;
+      </a>
+    </footer>
+  </article>
 </Layout>

@@ -1,5 +1,5 @@
 ---
-title: 'Agents are State Machines'
+title: 'Agents as State Machines'
 tags: AI, Agents, OTEL, FP, TypeScript
 date: 01/12/2026
 ---
@@ -30,11 +30,11 @@ The demo ([code on GitHub](https://github.com/rocky-jaiswal/agent-demo)) handles
 - Once approved, the reply is sent and, for refund requests, the refund is issued
 
 ![The support ticket state machine](/images/agent_state_machine.png)
-_The happy path runs left to right, error states sit above the step that failed, and a rejected draft loops through `REVISION_REQUESTED` until it's approved - or escalated after the second rejection_
+_👆 The happy path runs left to right, error states sit above the step that failed, and a rejected draft loops through `REVISION_REQUESTED` until it's approved - or escalated after the second rejection_
 
 ## The State Machine, Revisited
 
-In the 2023 post, a transition was declared with the state it runs in, what it does, and where it goes on success or failure. The demo uses the exact same idea - this is the whole workflow -
+In the [2023](/2023/07/13/state-machine-composed.html) post, a transition was declared with the state it runs in, what it does, and where it goes on success or failure. The demo uses the exact same idea, this is the whole workflow -
 
 ```ts
 export const triageWorkflow = ({ db, claude, model }: TriageDeps) => [
@@ -193,7 +193,7 @@ By default the SDK exports **metadata only** - no prompts, no responses. For a s
 __Not just Claude__ - none of this is tied to one LLM provider. The state machine, the `Result` services and the episode tracing don't know which model sits behind `classifyEmail` and `draftReply` - the LLM calls sit in one small foundational file (plus the tool definition), so moving to OpenAI, Gemini or a local model means rewriting those, not the workflow. The observability carries over too: the [GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/) are vendor-neutral, so any SDK or OpenTelemetry instrumentation that follows them produces the same kind of `gen_ai.*` spans, and the metrics I record myself (`gen_ai.client.token.usage`, `gen_ai.client.operation.duration`) use the convention's names - the dashboard keeps working whichever model you pick.
 
 ![Episode 1 - the email arrives, gets classified and a reply is drafted](/images/agent_episode_1.png)
-_Episode 1 - `POST /emails` on the API, then the worker: `ticket.classify` and `ticket.draft_reply` are our transitions, everything `anthropic.*` comes from the Claude SDK - including the tool runner calling `lookup_order` (with its SQL query) between two model calls_
+_👆 Episode 1 - `POST /emails` on the API, then the worker: `ticket.classify` and `ticket.draft_reply` are our transitions, everything `anthropic.*` comes from the Claude SDK - including the tool runner calling `lookup_order` (with its SQL query) between two model calls_
 
 ## Don't Keep a Trace Open for Two Days
 
@@ -250,7 +250,7 @@ What we end up with is a **chain** (T3 → T2 → T1, a bit like git commits poi
 ```
 
 ![Episode 2 - the human approves, the reply is sent](/images/agent_episode_2.png)
-_Episode 2 - a new trace, started by the human's review. `episode.start` carries the span link (🔗) back to episode 1, then `ticket.review`, `ticket.send_reply` and `ticket.resolve` run_
+_👆 Episode 2 - a new trace, started by the human's review. `episode.start` carries the span link (🔗) back to episode 1, then `ticket.review`, `ticket.send_reply` and `ticket.resolve` run_
 
 ## Metrics That Matter for Agents
 
@@ -264,17 +264,16 @@ The usual metrics (latency, errors) are still there, but agentic workflows need 
 As in the last post, the dashboard lives in the repo and is provisioned on startup.
 
 ![The Support Agent dashboard](/images/agent_dashboard.png)
-_A real run with Claude - three tickets, one rejected draft (75% approval), humans taking ~25-55 seconds to decide while the LLM takes 2-5 seconds, and $0.06 in total - $0.02 per resolved ticket_
 
 ## Conclusion
 
-An "agent" in production is mostly a workflow - and workflows have been solved for decades. Modelled as a state machine of small composed functions -
+An "agent" in production is mostly a workflow - and workflows have been solved for decades. Modeled as a state machine of small composed functions -
 
 - The LLM steps are just services returning a `Result`
 - Waiting for a human is just a state, resuming is just running the list again
 - Tracing lives in one function, and the Claude SDK adds its own spans for free
 - Episodes linked by span links make long-running work observable without hour-long traces
 
-None of this needs an agent framework - __just functions, composition, and OTEL__. We get our simple unit testable and composable functions, a clear "workflow" defined like a flowchart / diagram and the ability to check where any "ticket" is while having dashboards to monitor the whole system as well.
+None of this needs an agent framework - __just functions, composition, and OTEL__. We get our simple unit testable and composable functions, a clear "workflow" defined like a flowchart / diagram and the ability to check where any "ticket" is, while having dashboards to monitor the whole system as well.
 
 Now go build some agents - ones you can actually see and inspect 🔍
